@@ -1,0 +1,6 @@
+﻿import {layout,AGENTS,startJourney,candidates,proposals,applyDecision} from '../The_Distance_Between_Us_v0.1/The Distance Between Us/web/engine.js';
+import {geometry} from '../The_Distance_Between_Us_v0.1/The Distance Between Us/web/scene.js';
+import {writeFileSync} from 'node:fs';
+const data=await (await fetch('http://127.0.0.1:8766/api/archive')).json(),snapshot=await (await fetch('http://127.0.0.1:8766/atlas_snapshot.json')).json();const nodes=layout(data.items.filter(x=>x.pca)).map(n=>({...n,pos:snapshot.positions[n.id]}));let results=[];
+for(let count=1;count<=4;count++)for(const policy of ['compromise','split']){let j=startJourney(nodes,AGENTS.slice(0,count),'research',74);while(!j.done){let cs=candidates(j,nodes);applyDecision(j,nodes,cs,proposals(j,cs),policy);}let g=geometry(j,nodes);results.push({participants:count,policy,steps:j.steps.length,disagreements:j.steps.filter(x=>x.conflict).length,separated:j.steps.filter(x=>x.separated).length,faces:g.faces.length,route:j.paths});}
+writeFileSync('Metadata/portfolio/refinement_journey_comparison.json',JSON.stringify({description:'Automated rule-based simulations using actual archive destinations; not human behaviour.',results},null,2));console.log(JSON.stringify(results.map(({participants,policy,disagreements,separated,faces})=>({participants,policy,disagreements,separated,faces}))));
